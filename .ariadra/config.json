@@ -1,0 +1,4 @@
+{
+  "documents": ["docs/requirements.md", "docs/architecture.md", "docs/decisions"],
+  "tests": ["tests"]
+}

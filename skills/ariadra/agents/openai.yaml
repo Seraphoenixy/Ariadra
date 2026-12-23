@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ariadra"
+  short_description: "建立工程资料、维护项目或只读评审需求、设计、实现和测试"
+  default_prompt: "使用 $ariadra review 分析当前变更对需求、设计和测试的影响，列出待确认事项。"
