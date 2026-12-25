@@ -1,4 +1,8 @@
 {
-  "documents": ["docs/requirements.md", "docs/architecture.md", "docs/decisions"],
-  "tests": ["tests"]
+  "documents": ["docs/requirements.md", "docs/design.md", "docs/decisions"],
+  "coverage": {
+    "sources": [
+      {"root": "skills/ariadra/scripts", "include": ["*.py"], "document": "docs/design.md"}
+    ]
+  }
 }

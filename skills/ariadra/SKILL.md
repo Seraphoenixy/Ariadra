@@ -1,6 +1,6 @@
 ---
 name: ariadra
-description: 用户要求使用 Ariadra、建立项目资料、维护需求与设计、分析变更影响或评审项目时使用。根据请求选择 init、change 或 review。普通编码和测试请求无需启动完整流程。
+description: 用户要求使用 Ariadra、初始化项目资料与一致性检查、维护需求和设计、分析变更影响或评审项目时使用。init 默认建立检查，change 自动维护相关检查，review 只读核对覆盖情况。普通编码和测试请求无需启动完整流程。
 ---
 
 # Ariadra
@@ -9,18 +9,40 @@ description: 用户要求使用 Ariadra、建立项目资料、维护需求与�
 
 | Agent 操作 | 适用请求 | 写入范围 |
 | --- | --- | --- |
-| [`init`](workflows/init.md) | 为新项目建立资料，或从已有项目梳理并补建缺失资料 | 按需创建或补充指定资料，保留已有内容 |
-| [`change`](workflows/change.md) | 实施功能变更、修复缺陷、重构，或根据已授权的变更同步资料和测试 | 只修改授权范围内受影响的文件 |
-| [`review`](workflows/review.md) | 分析现状或变更影响、核对差异、评审指定范围或检查整个项目 | 只读，直接返回结果 |
+| [`init`](workflows/init.md) | 初始化新项目或接入已有项目，补建缺少的资料 | 完整初始化默认建立文档与实现的一致性检查，复用已有资料和检查 |
+| [`change`](workflows/change.md) | 实施功能变更、修复缺陷、重构、完善检查或同步资料 | 自动维护本次变更涉及的映射、检查规则和测试 |
+| [`review`](workflows/review.md) | 分析变更影响、核对差异或评审项目 | 只读检查指定范围内的覆盖情况，报告缺口、证据与未核实项 |
 
 仅请求分析、比较或建议时使用 `review`。操作名不扩大授权范围。用户同时要求分析和实施时，先说明影响，再按授权执行相应修改。
 
+## 实践经验的确认
+
+执行 `init`、`change` 或 `review` 时，凡发现值得改进的实践经验，必须在本次任务结束前向用户询问是否将其沉淀为 Ariadra 通用能力。简述发现的场景、建议复用的方法和适用范围。多项经验可合并询问，供用户逐项决定。
+
+只有用户明确同意后，才可将相应经验纳入 Ariadra。用户已明确决定的事项不重复询问。未获同意或尚未回复时，继续完成已授权的项目工作，保持 `review` 只读。
+
 ## 工程资料
 
-按需读取[需求](references/requirements.md)、[架构](references/architecture.md)、[决策](references/decisions.md)、[验证](references/verification.md)或[工作约束](references/agent-instructions.md)。沿用项目已有格式，示例中的编号、路径和命令按目标项目替换。
+建立、调整或评审需求时先读[需求指南](references/requirements.md)。以用户确认的交付对象划分软件配置项，按可独立验证的外部行为编写需求。按[需求文件组织规则](references/requirements.md#单文件与按配置项分册)，小项目使用 `docs/requirements.md`，复杂项目以 `docs/requirements/requirements.md` 为总入口，每个软件配置项一份分册。各配置项独立陈述交付要求。只有整条要求完全一致时才可跨端引用，代码与组件的复用由设计决定。测试围绕行为和边界条件编写。用户指定保留结构时沿用既有章节和编号，说明与指南的差异。
+
+建立、调整或评审设计时先读[设计指南](references/design.md)。已有项目先[评估现有边界](references/design.md#现状评估与目标设计)，核对变更影响和重复写入。重新设计时以目标结构为正文，说明现状差异和[迁移顺序](references/design.md#迁移与验证)。
+
+按[阅读目的](references/design.md#组织设计说明)组织章节，按项目复杂度选择[单文件与分册](references/design.md#单文件与分册)。小项目使用 `docs/design.md`。复杂项目以 `docs/design/design.md` 为总入口，以架构设计和详细设计为主，跨功能共用的接口、数据和配置按需设专项设计。架构设计按结构展开，详细设计按功能拆分。
+
+架构设计先说明[分层与依赖](references/design.md#架构分层)，再用[模块图](references/design.md#模块分解与协作图)和一张[职责总表](references/design.md#项目模块划分表)说明模块组成、职责、交接和对应需求。各级模块全称以“模块”结尾。[项目结构](references/design.md#项目结构与软件配置项的使用)按仓库根目录给出[一棵完整结构树与分支说明](references/design.md#项目结构树与分支说明)，逐级写明目录职责，按编号和完整路径对应树下说明。
+
+详细设计按功能分别给出[数据流图和控制流图](references/design.md#数据流与控制流图)，每张图配有图前说明。数据流图复用架构设计的末级模块全称与标识，标明传递对象和读写方向。控制流图说明触发、判定和异常出口。按[阅读检查](references/design.md#阅读检查)验证文档能否定位实际操作和失败结果，区分现状与建议。
+
+按任务选读[决策](references/decisions.md)、[验证](references/verification.md)或[工作约束](references/agent-instructions.md)。示例中的编号、路径和命令按目标项目替换。
 
 用户明确提出的要求可作为开发依据。仅从实现或测试推断的行为列为待确认事项，注明证据位置。不得按实现擅自改写要求或验收判据。遇到冲突、影响实现的歧义、重大设计选择或不可逆风险时，列明影响，仅暂停依赖用户决定的修改。
 
+## 变更一致性
+
+三个流程均按[一致性检查的交付条件](references/project-checks.md#三个流程的交付条件)处理。单独指定 `$ariadra init` 即包含建立和验证检查，`change` 随变更维护，均无需另行提出检查请求。用户明确限定只写文档、只改指定文件或禁止改动 CI 时，遵守限定并说明尚未接入的部分。`review` 不创建或修补检查。
+
+开发前从需求、计划修改的文件或 Git 差异定位影响范围。[按变更类型核对](references/verification.md#按变更类型核对)涉及的资料，修改后按[一致性复核](references/verification.md#一致性复核)对照需求、设计、实现与实际断言，核查未直接关联的调用端和异常路径。已有项目检查命令优先复用。结构检查不能替代行为判断。
+
 ## 本地工具
 
-三个操作均由 Agent 执行。按需调用[只读脚本](references/tools.md)查询编号（`next-id`）、检查引用（`check`）或定位关联（`impact`）。工具不写入项目资料，验证结论以实际断言和执行结果为准。
+三个操作均由 Agent 执行。按需调用[只读脚本](references/tools.md)查询编号（`next-id`）、检查需求层级和引用（`check`，按项目 `items` 或逐项传入 `--item`）或定位关联（`impact`）。工具不写入项目资料，验证结论以实际断言和执行结果为准。

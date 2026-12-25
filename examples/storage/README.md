@@ -1,6 +1,6 @@
 # 存储示例
 
-本项目演示如何从需求找到实现、决策和测试。所有编号只在本目录内有效。示例资料待评审，运行环境为 Python 3.10+ 标准库。
+本项目演示如何从需求找到实现和决策。所有编号只在本目录内有效。示例资料待评审，运行环境为 Python 3.10+ 标准库。
 
 ## 默认阈值在哪里生效
 
@@ -14,7 +14,7 @@
 | 阈值为 0、65537、布尔值或非整数 | 抛出 `ValueError`，不返回记录 | `test_invalid` |
 | 先后使用不同阈值写入相同内容 | 两种记录都能逐字节还原 | `test_read_old` |
 
-输入条件见[存储需求](docs/SRS.md)，读写路径见[存储设计](docs/SAD.md)。调用方须一起保存压缩标记和内容。`decode` 按记录标记决定是否解压，因此改变后续写入阈值不需要重写已有记录。选择依据见 [ADR-001](docs/decisions/ADR-001.md)。
+输入条件见[存储需求](docs/requirements.md)，读写路径见[存储设计](docs/design.md)。调用方须一起保存压缩标记和内容。`decode` 按记录标记决定是否解压，因此改变后续写入阈值不需要重写已有记录。选择依据见 [ADR-001](docs/decisions/ADR-001.md)。
 
 ## 从不同起点查询
 
@@ -24,18 +24,16 @@
 python skills/ariadra/scripts/ariadra.py --root examples/storage check
 python skills/ariadra/scripts/ariadra.py --root examples/storage impact --id REQ-001
 python skills/ariadra/scripts/ariadra.py --root examples/storage impact --path storage.py
-python skills/ariadra/scripts/ariadra.py --root examples/storage impact --path tests/test_storage.py
 ```
 
-检查应找到 5 条需求，每条都能定位到设计和验证文件。查询范围取决于起点。
+检查应找到 5 条需求，每条都能定位到设计。查询范围取决于起点。
 
 | 起点 | `direct` 直接命中 | `related` 关联项 |
 | --- | --- | --- |
 | `REQ-001` | 默认值需求 | ARCH-001、ADR-001 |
 | `storage.py` | ARCH-001、ARCH-002 | 5 条需求及 ADR-001 |
-| `tests/test_storage.py` | REQ-001 至 REQ-005 | ARCH-001、ARCH-002 |
 
-查询单条需求时，从 `files` 找到相关文件，再从 `evidence` 查找测试函数及标注行。实际断言见[示例测试](tests/test_storage.py)。
+查询单条需求时，`files` 给出实现文件，`evidence` 给出文档中的关联位置。示例行为由[存储测试](tests/test_storage.py)独立验证。
 
 ## 复核一次变更
 

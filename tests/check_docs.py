@@ -1,5 +1,6 @@
 """独立检查仓库工程资料的追溯关系和本地链接。"""
 
+import ast
 import re
 import unittest
 
@@ -8,7 +9,6 @@ from test_project import OPERATIONS, ROOT, SKILL, links, run, workflow_links
 
 class RepositoryDocs(unittest.TestCase):
     def test_documented_operations(self):
-        # REQ-009 公开操作名与流程文件的对应关系。
         self.assertCountEqual(workflow_links(ROOT / "README.md"),
                               [(name, f"{name}.md") for name in OPERATIONS])
         srs = (ROOT / "docs/requirements.md").read_text(encoding="utf-8")
@@ -17,10 +17,45 @@ class RepositoryDocs(unittest.TestCase):
         self.assertCountEqual(re.findall(r"^\|\s*`([\w-]+)`\s*\|", table[0], re.M), OPERATIONS)
 
     def test_repository_references(self):
-        report = run(SKILL, ROOT, "check")
+        documents = [ROOT / "README.md", ROOT / "AGENTS.md", *sorted(SKILL.rglob("*.md"))]
+        extra = [arg for path in documents for arg in ("--links", path.relative_to(ROOT).as_posix())]
+        report = run(SKILL, ROOT, "check", "--consistency", *extra)
         self.assertEqual(report["errors"], [])
+        self.assertEqual(report["warnings"], [])
         self.assertGreater(report["requirements"], 0)
         self.assertEqual(report["requirements"], report["with_design"])
+        text = (ROOT / "docs/design.md").read_text(encoding="utf-8")
+        titles = re.findall(r"^#{3,6} .+数据流图$", text, re.M)
+        self.assertEqual(report["consistency"]["diagrams"]["dataflow"], len(titles))
+
+    def test_import_diagram_matches_local_scripts(self):
+        text = (ROOT / "docs/design.md").read_text(encoding="utf-8")
+        section = text.split("### 架构分层\n")[1].split("\n### ")[0]
+        graph = section.split("```mermaid\n")[1].split("```")[0]
+        scripts = {path.stem: path for path in (SKILL / "scripts").glob("*.py")}
+        names = dict(re.findall(r"\b(\w+)\[(?:命令入口层 )?([a-z_][a-z_0-9]*)\]", graph))
+        self.assertCountEqual(names.values(), scripts.keys())
+        expected = set()
+        for source, path in scripts.items():
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.ImportFrom) and node.module in scripts:
+                    expected.add((source, node.module))
+                if isinstance(node, ast.Import):
+                    expected.update((source, item.name) for item in node.names if item.name in scripts)
+        actual = [(names[a], names[b]) for a, b in
+                  re.findall(r"\b(\w+)(?:\[[^\]\n]+\])? --> (\w+)", graph)]
+        self.assertCountEqual(actual, expected)
+
+    def test_script_modules_have_design_entries(self):
+        paths = sorted(path.relative_to(ROOT).as_posix()
+                       for path in (SKILL / "scripts").glob("*.py"))
+        self.assertTrue(paths)
+        result = run(SKILL, ROOT, "impact", *(arg for path in paths for arg in ("--path", path)))
+        self.assertEqual(result["unmapped"], [])
+        self.assertEqual(result["missing_inputs"], [])
+        sources = {path for key in result["direct"] if key.startswith("ARCH-")
+                   for path in result["files"][key]["source"]}
+        self.assertFalse(set(paths) - sources)
 
     def test_repository_links(self):
         for path in [ROOT / "README.md", ROOT / "AGENTS.md", *(ROOT / "docs").rglob("*.md")]:

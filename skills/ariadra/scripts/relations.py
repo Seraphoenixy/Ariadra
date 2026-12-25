@@ -9,7 +9,7 @@ from catalog import CONFIG, kind_of, local
 
 def missing_files(catalog, key):
     item = catalog.records[key]
-    paths = [item["document"], *item["source"], *item["verification"]]
+    paths = [item["document"], *item["source"]]
     return {path for path in paths if not local(catalog.root, path).is_file()}
 
 
@@ -21,29 +21,24 @@ def inspect(catalog):
             errors.append(f"工作约束文件缺失 {name}")
 
     requirements = {key for key in catalog.records if kind_of(key) == "REQ"}
-    designed, verified = set(), set()
+    designed = set()
     for key, item in catalog.records.items():
         missing = missing_files(catalog, key)
         errors.extend(f"{key} 文件缺失 {name}" for name in sorted(missing))
         kind = kind_of(key)
-        if kind == "REQ":
-            if not item["verification"]:
-                warnings.append(f"{key} 未登记验证资料")
-            elif missing.isdisjoint(item["verification"]):
-                verified.add(key)
-        elif kind == "ARCH":
+        if kind == "ARCH":
             linked = requirements.intersection(item["links"])
-            if not linked:
+            if not linked and not catalog.modules.get(key, (None, False))[1]:
                 warnings.append(f"{key} 缺少需求关联")
-            if not item["source"]:
+            if key not in catalog.abstract_modules and not item["source"]:
                 warnings.append(f"{key} 未登记实现文件")
             designed.update(linked)
     for key in sorted(requirements - designed):
-        warnings.append(f"{key} 缺少架构关联")
+        warnings.append(f"{key} 缺少设计关联")
     if not requirements:
         warnings.append("未找到需求")
     return {"errors": errors, "warnings": warnings, "requirements": len(requirements),
-            "with_design": len(designed), "with_verification_files": len(verified)}
+            "with_design": len(designed)}
 
 
 def changed(root, base):
@@ -67,12 +62,10 @@ def changed(root, base):
     return files
 
 
-def related_entries(key, links, verification):
+def related_entries(key, links):
     """按直接命中的类型选取关联，避免通过共享模块扩展到其他功能。"""
     kind = kind_of(key)
     neighbors = links[key]
-    if verification:
-        return {ref for ref in neighbors if kind_of(ref) in {"REQ", "ARCH"}}
     if kind == "ARCH":
         return neighbors
     # 需求经设计查决策，决策经设计查需求。仅经过直接关联的设计一次。
@@ -87,33 +80,34 @@ def impact(catalog, ids, paths):
     if unknown:
         raise ValueError(f"编号不存在 {sorted(unknown)}")
     links = defaultdict(set)
-    direct, matched, tests = set(ids), set(), set()
+    direct, matched = set(ids), set()
+    for entry in catalog.evidence:
+        if entry["field"] == "applicability":
+            document = entry["location"].rsplit(":", 1)[0]
+            if document in paths:
+                matched.add(document)
+                direct.add(entry["id"])
     for key, item in records.items():
         for ref in item["links"]:
             links[ref].add(key)
             links[key].add(ref)
         sources = paths.intersection([item["document"], *item["source"]])
-        checks = paths.intersection(item["verification"])
-        if sources or checks:
-            matched.update(sources, checks)
+        if sources:
+            matched.update(sources)
             direct.add(key)
-            if checks and not sources and key not in ids:
-                tests.add(key)
     related = direct.copy()
     for key in direct:
-        related.update(related_entries(key, links, key in tests))
+        related.update(related_entries(key, links))
     global_files = paths.intersection([CONFIG, *catalog.instructions])
     selected = sorted(related)
-    tests_in_scope = {path for key in selected for path in records[key]["verification"]}
-    problems = catalog.diagnostics(related | paths | tests_in_scope)
+    problems = catalog.diagnostics(related | paths)
     for key in selected:
         problems.extend(f"{key} 文件缺失 {path}" for path in sorted(missing_files(catalog, key)))
     return {"paths": sorted(paths), "direct": sorted(direct),
             "related": sorted(related - direct), "project_rules": sorted(global_files),
             "unmapped": sorted(paths - matched - global_files),
             "locations": {key: records[key]["location"] for key in selected},
-            "files": {key: {field: records[key][field] for field in ("source", "verification")}
-                      for key in selected},
+            "files": {key: {"source": records[key]["source"]} for key in selected},
             "evidence": [e for e in catalog.evidence if e["id"] in related and
                          (e["field"] != "links" or e["target"] in related)],
             "missing_inputs": problems}
