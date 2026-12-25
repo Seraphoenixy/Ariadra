@@ -18,6 +18,7 @@ storage.py 提供 encode 和 decode。使用 Python 3.10+ 标准库，无需编�
 ## 验证
 
 在项目根目录运行 python -m unittest discover -s tests -v。
+每个产品测试在声明上一行标注对应需求，纯工程检查注明对象。需求可以没有测试。
 修改阈值时核对默认值、等号边界、非法参数和历史记录读回。
 
 ## 开发限制

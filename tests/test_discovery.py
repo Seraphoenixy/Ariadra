@@ -43,6 +43,7 @@ class Discovery(unittest.TestCase):
         self.put("docs/decisions/ADR-002.md", "# ADR-002 文件格式\n见[存储](../SAD.md#存储)")
         self.put("src/写入.py", "pass")
 
+    # REQ-033
     def test_no_config_no_dependencies(self):
         self.notes()
         self.assertEqual(self.cli("check"), {"errors": [], "warnings": [], "requirements": 2,
@@ -56,6 +57,7 @@ class Discovery(unittest.TestCase):
                          len(data["evidence"]))
         self.assertFalse((self.root / ".ariadra").exists())
 
+    # REQ-033
     def test_default_design_paths_and_legacy_projects(self):
         self.put("requirements.md", OUTLINE + "REQ-001 存储组件应写入。")
         self.put("storage.py", "pass")
@@ -70,6 +72,7 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(hit["related"], ["REQ-001"])
                 source.unlink()
 
+    # REQ-044、REQ-045
     def test_reverse_paths_and_unnumbered_design(self):
         self.notes()
         hit = self.cli("impact", "--path", "src/写入.py")
@@ -81,6 +84,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(src["locations"]["REQ-012"], "docs/SRS.md:6")
         self.assertIn("src/写入.py", str(src["evidence"]))
 
+    # REQ-044
     def test_distinct_sections(self):
         self.put("docs/SRS.md", OUTLINE + "##### REQ-001 写入\n##### REQ-002 读取")
         self.put("docs/SAD.md", "## ARCH-001 写入\n关联需求 REQ-001\n实现位置：src/w.py\n"
@@ -92,6 +96,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(self.cli("impact", "--path", "src/r.py")["related"], ["REQ-002"])
         self.assertEqual(self.cli("impact", "--path", "src/w.py")["related"], ["REQ-001"])
 
+    # REQ-088
     def test_module_rows_expand_only_the_linked_chapter(self):
         self.put("docs/SRS.md", OUTLINE + "REQ-001 存储组件应写入。\n"
                  "###### 写入边界\nREQ-002 存储组件应拒绝空值。\n"
@@ -115,6 +120,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(right["related"], ["REQ-003", "REQ-004"])
         self.assertEqual(self.cli("next-id", "ARCH"), {"id": "ARCH-005"})
 
+    # REQ-073、REQ-088
     def test_module_chapter_includes_only_valid_applicable_requirements(self):
         self.put("docs/SRS.md", OUTLINE.replace("1 个软件配置项，存储组件", "2 个软件配置项，存储组件、移动端")
                  + "REQ-001 存储组件应写入。\nREQ-002 存储组件应读取。\n"
@@ -127,6 +133,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(self.cli("impact", "--path", "mobile.py")["related"], ["REQ-002"])
         self.assertEqual(self.cli("check")["with_design"], 2)
 
+    # REQ-088
     def test_module_invalid_chapter_does_not_fall_back_to_sole_requirement(self):
         self.put("docs/SRS.md", OUTLINE + "REQ-001 存储组件应写入。")
         header = "| 模块 | 主要功能 | 实现入口 | 对应需求 |\n|---|---|---|---|\n"
@@ -138,6 +145,7 @@ class Discovery(unittest.TestCase):
         self.put("docs/SAD.md", header + "| 写入 | 写入数据 | w.py | [写入](../../outside.md#读写) |\n")
         self.assertIn("链接超出项目", self.cli("check", code=2))
 
+    # REQ-038、REQ-088
     def test_module_examples_and_other_tables_are_not_definitions(self):
         table = "| 模块 | 功能 | 对应需求 |\n|---|---|---|\n| 示例 | 写入 | REQ-999 |"
         self.put("docs/SRS.md", OUTLINE + "REQ-001 存储组件应写入。\n" + table.replace("REQ-999", "REQ-001"))
@@ -149,6 +157,7 @@ class Discovery(unittest.TestCase):
         errors = self.cli("check", code=1)["errors"]
         self.assertEqual(errors, ["docs/SRS.md:9 REQ-001 引用不存在 REQ-999"])
 
+    # REQ-088
     def test_module_names_are_scoped_to_their_layer(self):
         self.put("docs/SRS.md", OUTLINE + "REQ-001 存储组件应写入。\nREQ-002 存储组件应读取。")
         header = "| 所属层 | 模块 | 主要功能 | 实现入口 | 对应需求 |\n|---|---|---|---|---|\n"
@@ -166,6 +175,7 @@ class Discovery(unittest.TestCase):
             self.assertIn("docs/SAD.md:4 " + ("模块表" if not layer else "") + error,
                           self.cli("check", code=2))
 
+    # REQ-096
     def test_logical_module_requires_no_source_mapping(self):
         self.put("docs/requirements.md", OUTLINE + "REQ-001 软件应返回记录。")
         modules = ("| 所属层 | 模块 | 主要职责 | 协作边界 | 对应需求 |\n|---|---|---|---|---|\n"
@@ -184,6 +194,7 @@ class Discovery(unittest.TestCase):
         self.put(path, modules.replace("向调用端返回记录", ""))
         self.assertIn("协作边界", self.cli("check", code=2))
 
+    # REQ-088
     def test_module_table_requires_distinct_modules_and_complete_rows(self):
         header = "| 模块 | 功能 | 对应需求 |\n|---|---|---|\n"
         for rows, message in (("| 存储 | 查询 |", "列数"),
@@ -193,6 +204,7 @@ class Discovery(unittest.TestCase):
                 self.put("docs/design.md", header + rows)
                 self.assertIn(message, self.cli("check", code=2))
 
+    # REQ-098
     def test_dataflow_uses_module_identifiers_and_annotated_transfers(self):
         self.put("docs/requirements.md", OUTLINE + "REQ-001 存储组件应返回内容。")
         path = "docs/design.md"
@@ -233,6 +245,7 @@ Read -->|正文| Query
                 self.put(path, table + tree + flow.replace(old, new))
                 self.assertIn(issue, str(self.cli(*args, code=1)["errors"]))
 
+    # REQ-098
     def test_module_graphs_compare_paths_and_collaboration(self):
         self.put("docs/requirements.md", OUTLINE + "REQ-001 存储组件应返回内容。")
         path = "docs/design/02-总体设计.md"
@@ -285,6 +298,7 @@ X["查询"] -->|条件| Y["查询"]
                 self.assertIn(issue, str(errors))
                 self.assertIn(path, str(errors))
 
+    # REQ-098
     def test_overview_groups_define_layer_membership(self):
         self.put("docs/requirements.md", OUTLINE + "REQ-001 存储组件应返回内容。")
         path = "docs/design.md"
@@ -336,6 +350,7 @@ Storage["存储层"] --> Data["数据"]
                 self.assertIn(issue, errors)
                 self.assertIn(path, errors)
 
+    # REQ-098
     def test_small_project_can_use_only_decomposition(self):
         self.put("docs/requirements.md", OUTLINE + "REQ-001 软件应返回结果。")
         self.put("docs/design.md",
@@ -348,6 +363,7 @@ Storage["存储层"] --> Data["数据"]
                          {"decomposition": 1})
         self.assertIn("缺少模块图", str(self.cli("check", "--consistency", "--module-graphs", code=1)))
 
+    # REQ-033
     def test_only_documents_define_relationships(self):
         self.notes()
         before = self.cli("check")
@@ -357,6 +373,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertEqual(result["direct"], [])
         self.assertEqual(result["unmapped"], ["src/unrelated.py"])
 
+    # REQ-004
     def test_impact_scopes_diagnostics_but_check_reports_all(self):
         self.notes()
         self.put("docs/other.md", OUTLINE.replace("存储组件", "附加组件") + "REQ-015 保存\n参见[说明](missing.md)和 ARCH-999")
@@ -368,6 +385,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertTrue(any("反向引用" in error for error in report))
         self.assertCountEqual([error for error in report if "反向引用" not in error], other)
 
+    # REQ-035
     def test_no_sample_or_nested_project(self):
         self.notes()
         self.put("docs/sample.md", "~~~~markdown\nREQ-900 示例\n~~~text\n~~~\n~~~~\n"
@@ -380,6 +398,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertEqual(self.cli("next-id", "REQ")["id"], "REQ-014")
         self.cli("check")
 
+    # REQ-040
     def test_duplicate_reports_both_locations(self):
         self.notes()
         self.put("docs/other.md", "REQ-012 冲突")
@@ -387,6 +406,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertIn("docs/SRS.md:6", error)
         self.assertIn("docs/other.md:1", error)
 
+    # REQ-041
     def test_refs_do_not_create_records(self):
         self.notes()
         self.put("docs/extra.md", "## ARCH-020 其他\n关联需求 REQ-999\n实现位置：src/missing.py")
@@ -395,6 +415,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertIn("src/missing.py", str(report["errors"]))
         self.assertEqual(self.cli("next-id", "REQ")["id"], "REQ-014")
 
+    # REQ-034
     def test_custom_scope(self):
         self.put(".ariadra/config.json", json.dumps({
             "documents": ["spec"], "instructions": ["rules.md"]}))
@@ -409,6 +430,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertEqual(hit["project_rules"], ["rules.md"])
         self.assertEqual(self.cli("next-id", "REQ")["id"], "REQ-004")
 
+    # REQ-094
     def test_requirements_index_and_item_chapters(self):
         self.put(".ariadra/config.json", json.dumps({"documents": ["docs/requirements",
                                                                   "docs/design"]}))
@@ -430,6 +452,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertEqual(self.cli("impact", "--path", mobile)["direct"], ["REQ-001"])
         self.assertEqual(self.cli("next-id", "REQ")["id"], "REQ-002")
 
+    # REQ-094
     def test_requirements_index_checks_members_and_scope(self):
         index = "docs/requirements/requirements.md"
         item = "docs/requirements/01.md"
@@ -455,6 +478,7 @@ Storage["存储层"] --> Data["数据"]
         self.put(".ariadra/config.json", json.dumps({"documents": [index]}))
         self.assertIn("未纳入扫描", str(self.cli("check", code=1)["errors"]))
 
+    # REQ-043
     def test_missing_scopes_cannot_reissue_ids(self):
         self.put(".ariadra/config.json", '{"documents":["docs/requirements"]}')
         self.put("docs/requirements/core.md", "REQ-005 功能")
@@ -462,12 +486,14 @@ Storage["存储层"] --> Data["数据"]
         (self.root / "docs/requirements").rename(self.root / "docs/moved")
         self.assertIn("docs/requirements", self.cli("next-id", "REQ", code=2))
 
+    # REQ-036
     def test_bad_link_diagnostics(self):
         self.notes()
         self.put("docs/bad.md", "## ARCH-005 越界\n[文件](../../outside.py)")
         self.cli("check", code=2)
         self.assertFalse((self.root / ".ariadra").exists())
 
+    # REQ-045
     def test_explicit_paths_and_links_with_spaces(self):
         self.put("docs/requirements.md", OUTLINE + "REQ-001 读取\n")
         self.put("docs/design.md", "## ARCH-001 读取\n关联需求 REQ-001\n"
@@ -478,6 +504,7 @@ Storage["存储层"] --> Data["数据"]
         files = self.cli("impact", "--id", "REQ-001")["files"]["ARCH-001"]
         self.assertCountEqual(files["source"], ["src/read data.py", "src/read result.py"])
 
+    # REQ-088、REQ-045
     def test_module_key_and_extensionless_source(self):
         self.put("docs/requirements.md", OUTLINE + "REQ-001 读取\n")
         self.put("docs/design.md", "## `reader` 模块\n关联需求 REQ-001\n"
@@ -488,6 +515,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertEqual(hit["direct"], ["docs/design.md#reader 模块"])
         self.assertEqual(hit["related"], ["REQ-001"])
 
+    # REQ-073
     def test_cross_item_reference_is_not_a_dependency_of_previous_clause(self):
         self.put("docs/base.md", "1 个软件配置项，服务端。\n## 服务端\n### 功能需求\n"
                  "#### 记录\n##### 获取\nREQ-001 软件应返回记录。")
@@ -508,6 +536,7 @@ Storage["存储层"] --> Data["数据"]
         self.assertIn("REQ-999", str(self.cli("check", code=1)["errors"]))
         self.assertIn("REQ-999", str(self.cli("impact", "--path", "docs/mobile.md")["missing_inputs"]))
 
+    # REQ-073
     def test_partial_clauses_do_not_create_cross_item_links(self):
         self.put("docs/base.md", OUTLINE + "REQ-001 软件应显示设置页。\n")
         prefix = OUTLINE.replace("存储组件", "移动端") + "REQ-002 移动端应显示站点地址。\n"
@@ -520,6 +549,7 @@ Storage["存储层"] --> Data["数据"]
                 hit = self.cli("impact", "--id", "REQ-001")
                 self.assertFalse(any(e["field"] == "applicability" for e in hit["evidence"]))
 
+    # REQ-036
     def test_windows_absolute_links_are_not_external_urls(self):
         for target in ("C:/outside/file.py", "C:\\outside\\file.py", "/outside/file.py"):
             with self.subTest(target=target):

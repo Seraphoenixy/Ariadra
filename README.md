@@ -100,6 +100,13 @@ python -m unittest discover -s examples/storage/tests -t examples/storage -v
 
 ### 变更与持续集成
 
+需求允许没有测试。每个已有产品用例在声明上一行标注实际验证的需求，例如 `# REQ-001`。纯工程检查写明检查对象。以下命令从存储示例的用例反查需求，或按编号定位用例。其他语言可以接入[用例清单](skills/ariadra/references/tools.md#用例检查与查询)。
+
+```sh
+python skills/ariadra/scripts/ariadra.py --root examples/storage check --cases tests
+python skills/ariadra/scripts/ariadra.py --root examples/storage impact --cases tests --id REQ-004
+```
+
 开发前用 `impact` 定位影响范围。交付前在已有实现的项目执行 `python skills/ariadra/scripts/ariadra.py --root . check --consistency --links README.md`，核查交付范围到实现的关联和本地导航。普通 `check` 仍可用于编写中的项目。详见[检查规则](skills/ariadra/references/tools.md#一致性检查)。
 
 项目可通过[覆盖规则](skills/ariadra/references/tools.md#覆盖规则与配置事实)指定必查源码目录、文件类型和关键需求关联。启用配置记录核对时，项目提取器通过 `--facts -` 或项目内 JSON 文件提供名称和源码位置，Ariadra 只读核对设计表格。变更涉及多个分册时，按[变更类型](skills/ariadra/references/verification.md#按变更类型核对)复核未自动判断的行为。

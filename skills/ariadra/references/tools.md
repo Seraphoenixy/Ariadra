@@ -54,6 +54,24 @@
 | `impact --id REQ-001` | 按编号或 `--path` 指定的项目相对路径查询。多个起点分别查找后合并去重 |
 | `impact` | 比较 `HEAD` 或 `--base` 指定提交与工作区，含未跟踪且未忽略的文件。改名按删除和新增处理，无提交时包含已暂存文件 |
 
+## 用例检查与查询
+
+`check` 和 `impact` 可重复指定 `--cases`。省略时沿用文档查询。指定后，`cases` 按项目相对路径列出行号 `line`、用例名 `title`、标注 `tag` 和编号列表 `requirements`。用例位置独立于设计的实现路径。需求没有用例时允许通过。
+
+- 指定单个 Python 文件或目录时只读解析语法树。目录递归选择 `test*.py` 和 `*_test.py`。每个 `test_` 开头的同步或异步函数计一次，读取函数或最外层装饰器上一行的注释。其他收集规则由项目适配器提供。
+- 其他语言由项目枚举声明并输出 UTF-8 JSON，可传项目内文件或用 `--cases -` 读取标准输入。不能同时用 `--facts -`。清单中的路径须在项目内，行号从 1 开始。缺少标注时仍要提交该用例。格式示例见下。
+
+```json
+{"tests/store.test.ts":[{"line":8,"title":"读取旧记录","tag":"// REQ-005"}]}
+```
+
+`check` 对漏标、格式错误、未定义编号和空测试文件返回 1，列出相应位置。文件缺失、路径越界、清单不可解析或重复时返回 2。工程检查需写明对象。指定 `impact --path` 时可按文件核对各声明，`impact --id` 只列匹配用例。测试清单的完整性与断言语义由项目核实。
+
+```sh
+python skills/ariadra/scripts/ariadra.py --root examples/storage check --cases tests
+python skills/ariadra/scripts/ariadra.py --root examples/storage impact --cases tests --id REQ-004
+```
+
 ## 一致性检查
 
 `check --consistency` 用于已有实现和设计的项目。沿用普通检查，再核对以下约束。

@@ -4,6 +4,10 @@ Agent 根据项目的真实入口和原始判据建立、维护或核查检查�
 
 ## 三个流程的交付条件
 
+对已有测试执行[用例追溯](verification.md#用例追溯)。用例提取与编号检查分开，先枚举测试声明，再读取各自的标注。禁止只扫描含有编号的行。现有逐用例标记可由项目适配器转换为[用例清单](tools.md#用例检查与查询)。专项脚本按场景名称与实际注册清单核对。纯工程检查单列，测试数据、模拟接口和基准文件不作为产品实现。
+
+使用同一文件内一条已标注和一条漏标的用例验证漏项诊断。另查编号失效、工程检查无对象、参数化用例和无测试的需求。移除最后一个用例后仍能查询需求实现。自动核对无法判定断言是否支持所标条款，需复核调用路径和实际断言。
+
 | 操作 | 默认处理 | 交付依据 |
 | --- | --- | --- |
 | `init` | 盘点已有文档和实现，建立缺少的映射、通用检查、项目专用断言及统一入口。已有 CI 复用同一入口。 | 命令能在项目根或指定工作目录重复执行。报告执行结果、暂缺的依据和未覆盖项。 |
@@ -118,6 +122,7 @@ from pathlib import Path
 
 
 class ColumnContract(unittest.TestCase):
+    # 工程检查 表结构与设计一致性
     def test_documented_columns(self):
         lines = Path("docs/columns.md").read_text(encoding="utf-8").strip().splitlines()
         self.assertEqual(lines[:2], ["| 表 | 列 | 类型 |", "| --- | --- | --- |"])
@@ -182,6 +187,7 @@ from src.store import load, save
 
 
 class StorageLocation(unittest.TestCase):
+    # REQ-001
     def test_read_location(self):
         with TemporaryDirectory() as root:
             expected = Path(root) / "profile/state.txt"
@@ -189,6 +195,7 @@ class StorageLocation(unittest.TestCase):
             expected.write_text("existing", encoding="utf-8")
             self.assertEqual(load(root), "existing", "读取 profile/state.txt")
 
+    # REQ-001
     def test_write_location(self):
         with TemporaryDirectory() as root:
             save(root, "updated")

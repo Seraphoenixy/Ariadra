@@ -41,6 +41,7 @@ def workflow_links(path):
 
 
 class ProjectIntegration(unittest.TestCase):
+    # REQ-001
     def test_portable_skill(self):
         with TemporaryDirectory() as folder:
             installed = Path(folder).resolve() / "installed" / "ariadra"
@@ -63,6 +64,7 @@ class ProjectIntegration(unittest.TestCase):
             self.assertEqual(list(project.iterdir()), [])
             self.assertFalse((installed / ".ariadra").exists())
 
+    # REQ-111
     def test_practice_feedback_requires_user_confirmation(self):
         entry = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         rule = entry.split("## 实践经验的确认\n", 1)[1].split("\n## ", 1)[0]
@@ -73,6 +75,7 @@ class ProjectIntegration(unittest.TestCase):
         self.assertIn("未获同意或尚未回复时，继续完成已授权的项目工作", rule)
         self.assertIn("ARCH-001", run(SKILL, ROOT, "impact", "--id", "REQ-111")["related"])
 
+    # REQ-011、REQ-105、REQ-107、REQ-108、REQ-112
     def test_default_workflow_obligations_and_scope(self):
         entry = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("单独指定 `$ariadra init` 即包含建立和验证检查", entry)
@@ -89,15 +92,17 @@ class ProjectIntegration(unittest.TestCase):
                 path = SKILL / "workflows" / f"{operation}.md"
                 workflow = path.read_text(encoding="utf-8")
                 self.assertIn(SKILL / "references/project-checks.md", links(path))
+                self.assertIn("verification.md#用例追溯", workflow)
                 self.assertIn("project-checks.md#持久化配置的实际读写路径", workflow)
                 for phrase in phrases:
                     self.assertIn(phrase, workflow)
                 for key in requirements:
                     self.assertIn(design, run(SKILL, ROOT, "impact", "--id", key)["related"])
-        for key in ("REQ-109", "REQ-110"):
+        for key in ("REQ-109", "REQ-110", "REQ-112"):
             related = run(SKILL, ROOT, "impact", "--id", key)["related"]
             self.assertTrue({case[0] for case in cases.values()}.issubset(related), related)
 
+    # REQ-103、REQ-104、REQ-106
     def test_check_lifecycle_in_an_isolated_project(self):
         with TemporaryDirectory() as folder:
             base = Path(folder).resolve()
@@ -174,6 +179,7 @@ class ProjectIntegration(unittest.TestCase):
                           ["files"]["docs/design.md#写入"]["source"])
             self.assertEqual(before, snapshot())
 
+    # REQ-103、REQ-109、REQ-110
     def test_installed_skill_creates_and_verifies_project_checks(self):
         with TemporaryDirectory() as folder:
             base = Path(folder).resolve()
@@ -278,6 +284,7 @@ class ProjectIntegration(unittest.TestCase):
                                     cwd=project, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    # REQ-005
     def test_installed_cli_does_not_create_bytecode_in_project(self):
         with TemporaryDirectory() as folder:
             project = Path(folder)
@@ -288,6 +295,7 @@ class ProjectIntegration(unittest.TestCase):
                             "--root", str(project), "check"], check=True, capture_output=True)
             self.assertEqual(set(project.rglob("*")), before)
 
+    # REQ-012
     def test_requirement_guidance(self):
         for name in OPERATIONS:
             self.assertIn(SKILL / "references/requirements.md",
@@ -300,6 +308,7 @@ class ProjectIntegration(unittest.TestCase):
                 self.assertIn("备份程序", text)
                 self.assertIn("恢复程序", text)
 
+    # REQ-091、REQ-097
     def test_design_guidance(self):
         guide = SKILL / "references/design.md"
         headings = set(re.findall(r"^## (.+)$", guide.read_text(encoding="utf-8"), re.M))
@@ -358,6 +367,7 @@ class ProjectIntegration(unittest.TestCase):
         self.assertEqual(branches, notes)
         return entries
 
+    # REQ-079
     def test_repository_tree_covers_the_distribution(self):
         text = (ROOT / "docs/design.md").read_text(encoding="utf-8")
         entries = self.assert_project_tree(ROOT, text)
@@ -365,6 +375,7 @@ class ProjectIntegration(unittest.TestCase):
             if "__pycache__" not in source.parts and source.suffix in {".py", ".md", ".yaml"}:
                 self.assertIn(source.relative_to(ROOT), entries)
 
+    # REQ-079
     def test_tree_rejects_collapsed_levels_and_mismatched_notes(self):
         text = (ROOT / "docs/design.md").read_text(encoding="utf-8")
         for old, new in [
@@ -378,6 +389,7 @@ class ProjectIntegration(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     self.assert_project_tree(ROOT, text.replace(old, new, 1))
 
+    # REQ-086
     def test_separate_flow_diagrams(self):
         for path in (SKILL / "references/design.md", ROOT / "docs/design.md",
                      ROOT / "examples/storage/docs/design.md"):
@@ -415,6 +427,7 @@ class ProjectIntegration(unittest.TestCase):
                         if "-->" in line:
                             self.assertRegex(line, r"-->\|[^|]+\|")
 
+    # REQ-009
     def test_operation_trace(self):
         for name, design in (("init", "ARCH-010"), ("change", "ARCH-007"), ("review", "ARCH-011")):
             with self.subTest(operation=name):
@@ -425,6 +438,7 @@ class ProjectIntegration(unittest.TestCase):
         entry = run(SKILL, ROOT, "impact", "--id", "REQ-075")
         self.assertIn("skills/ariadra/SKILL.md", str(entry["files"]))
 
+    # REQ-001、REQ-015、REQ-113
     def test_reference_examples_form_one_project(self):
         with TemporaryDirectory() as folder:
             project = Path(folder)
@@ -443,7 +457,9 @@ class ProjectIntegration(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(block[1], encoding="utf-8")
             self.assert_project_tree(project, (project / "docs/design.md").read_text(encoding="utf-8"))
-            report = run(SKILL, project, "check", "--consistency")
+            report = run(SKILL, project, "check", "--consistency", "--cases", "tests")
+            self.assertEqual([c["requirements"] for c in report["cases"]["tests/test_storage.py"]],
+                             [["REQ-001"], ["REQ-004"], ["REQ-005"]])
             self.assertEqual(report["warnings"], [])
             self.assertEqual(report["consistency"]["diagrams"]["dataflow"], 1)
             for source in project.rglob("*.md"):
@@ -458,6 +474,7 @@ class ProjectIntegration(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Ran 3 tests", result.stderr)
 
+    # REQ-001、REQ-015
     def test_markdown_example(self):
         with TemporaryDirectory() as folder:
             project = Path(folder).resolve() / "storage"
@@ -485,6 +502,7 @@ class ProjectIntegration(unittest.TestCase):
             self.assertEqual(len(requirements), count)
             self.assertFalse((project / ".ariadra").exists())
 
+    # REQ-035
     def test_repository_scope(self):
         result = run(SKILL, ROOT, "impact", "--path", "examples/storage/storage.py",
                      "--path", "examples/storage/tests/test_storage.py")
@@ -492,6 +510,7 @@ class ProjectIntegration(unittest.TestCase):
         rules = run(SKILL, ROOT, "impact", "--path", "AGENTS.md", "--path", ".ariadra/config.json")
         self.assertEqual(rules["project_rules"], [".ariadra/config.json", "AGENTS.md"])
 
+    # REQ-007、REQ-067
     def test_feature_trace(self):
         graph = run(SKILL, ROOT, "impact", "--id", "REQ-007")
         self.assertIn("ARCH-003", graph["related"])

@@ -62,6 +62,7 @@ class Project(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         return result.stderr if code == 2 else json.loads(result.stdout)
 
+    # REQ-005
     def test_commands_read_current_files_without_writes(self):
         self.project()
         before = self.snapshot()
@@ -75,6 +76,7 @@ class Project(unittest.TestCase):
         self.assertEqual(self.run_cli("impact", "--path", "storage.py")["direct"], ["ARCH-002"])
         self.assertIn("ADR-001", str(self.run_cli("check", code=1)["errors"]))
 
+    # REQ-096
     def test_consistency_is_read_only_and_enforces_active_paths(self):
         self.project()
         put = self.put
@@ -91,6 +93,7 @@ class Project(unittest.TestCase):
         self.assertEqual(self.run_cli("check", "--consistency")["consistency"]["active"], 1)
         self.assertEqual(before, self.snapshot())
 
+    # REQ-096
     def test_consistency_checks_internal_module_and_links(self):
         self.project()
         table = ("\n| 模块 | 功能 | 实现入口 | 对应需求 |\n| --- | --- | --- | --- |\n"
@@ -113,6 +116,7 @@ class Project(unittest.TestCase):
         self.put("README.md", "[越界](../other.md)")
         self.assertIn("链接超出项目", self.run_cli(*args, code=2))
 
+    # REQ-073
     def test_consistency_checks_clause_in_linked_section(self):
         self.project()
         self.put("docs/requirements.md", OUTLINE + "REQ-001 读取记录\n"
@@ -126,6 +130,7 @@ class Project(unittest.TestCase):
         self.put("docs/mobile.md", mobile + "适用条款 [删除](requirements.md#删除)（REQ-002）。")
         self.run_cli("check", "--consistency")
 
+    # REQ-071
     def test_requirement_outline(self):
         path = "docs/requirements.md"
         text = OUTLINE + "REQ-001 备份程序写入记录。\n"
@@ -149,6 +154,7 @@ class Project(unittest.TestCase):
         self.put(path, "REQ-001 读取")
         self.assertIn("配置项", str(self.run_cli("check", code=1)["errors"]))
 
+    # REQ-071
     def test_software_responsibility_and_dependency_direction(self):
         path = "docs/requirements.md"
         for bad, message in (("用户应看到结果", "责任主体"), ("用户操作后，应收到结果", "责任主体"),
@@ -162,6 +168,7 @@ class Project(unittest.TestCase):
         self.put(path, OUTLINE + "REQ-001 软件不得生成设计引用或安排人工验收。")
         self.run_cli("check")
 
+    # REQ-071
     def test_interfaces_and_modality(self):
         path = "docs/requirements.md"
         text = (OUTLINE + "REQ-001 软件应显示结果。\n" + INTERFACES
@@ -178,6 +185,7 @@ class Project(unittest.TestCase):
         self.put(path, text.replace("不适用。组件无通信通道。", "不适用。"))
         self.run_cli("check", code=1)
 
+    # REQ-071
     def test_interface_repetition_and_references(self):
         path = "docs/requirements.md"
         text = OUTLINE + "REQ-001 软件应保存记录。\n" + INTERFACES
@@ -193,6 +201,7 @@ class Project(unittest.TestCase):
         self.put(path, text + "保存结果见 REQ-002。\n")
         self.run_cli("check")
 
+    # REQ-072
     def test_configured_items(self):
         self.project()
         for bad in ([], "存储组件", [None], [" "], ["A", "A"]):
@@ -204,6 +213,7 @@ class Project(unittest.TestCase):
         for options in ((), ("--item", "存储组件")):
             self.assertIn("项目确认清单", str(self.run_cli("check", *options, code=1)["errors"]))
 
+    # REQ-037、REQ-071
     def test_clause_formats_and_continuation(self):
         path = "docs/requirements.md"
         valid = ("REQ-001 软件应将响应交给对应应用。软件必须将结果保留 1 天。\n"
@@ -217,6 +227,7 @@ class Project(unittest.TestCase):
                 self.put(path, OUTLINE + clause)
                 self.assertIn("只允许一个", str(self.run_cli("check", code=1)["errors"]))
 
+    # REQ-074
     def test_interface_channels_and_table_rows(self):
         path = "docs/requirements.md"
         base = ("1 个软件配置项，服务端。\n## 服务端\n### 功能需求\n#### 记录\n"
@@ -235,6 +246,7 @@ class Project(unittest.TestCase):
                  "##### RPC\nREQ-003 服务端应返回结果。")
         self.assertIn("重复要求句", str(self.run_cli("check", code=1)["errors"]))
 
+    # REQ-073
     def test_shared_and_pending(self):
         text = (OUTLINE.replace("1 个", "2 个").replace("存储组件。", "存储组件、恢复端。")
                 + "REQ-001 备份程序写入。\n## 恢复端\n"
@@ -249,6 +261,7 @@ class Project(unittest.TestCase):
             self.put("docs/requirements.md", text.replace("适用条款 REQ-001", "适用条款 " + key))
             self.assertIn(key, str(self.run_cli("check", code=1)["errors"]))
 
+    # REQ-076
     def test_only_read_commands(self):
         help_text = subprocess.run([sys.executable, "-B", "-S", str(CLI), "--help"],
                                    capture_output=True, encoding="utf-8", check=True).stdout
@@ -261,6 +274,7 @@ class Project(unittest.TestCase):
                 self.run_cli(*args, code=2)
         self.assertEqual(self.snapshot(), {})
 
+    # REQ-063、REQ-077
     def test_utf8_output_separates_errors(self):
         self.project()
         for args, status in ((["check"], 0), (["impact", "--id", "REQ-999"], 2)):
@@ -274,6 +288,7 @@ class Project(unittest.TestCase):
                 self.assertEqual(result.stderr, b"")
                 self.assertEqual(json.loads(result.stdout.decode("utf-8"))["items"], ["存储组件"])
 
+    # REQ-034
     def test_partial_config_preserves_defaults(self):
         self.project()
         self.put(".ariadra/config.json", '{"items":["存储组件"]}')
@@ -283,6 +298,7 @@ class Project(unittest.TestCase):
         self.assertEqual(report["project_rules"], [".ariadra/config.json", "AGENTS.md"])
         self.assertEqual(self.snapshot(), before)
 
+    # REQ-046
     def test_ordinary_decision_links(self):
         self.project()
         self.put("docs/decisions/ADR-001.md", "# ADR-001 编码\n关联设计 ARCH-001\n"
@@ -293,6 +309,7 @@ class Project(unittest.TestCase):
         hit = self.run_cli("impact", "--id", "ADR-002")
         self.assertEqual(hit["related"], ["ADR-001", "ARCH-001", "REQ-001"])
 
+    # REQ-041、REQ-051
     def test_dangling_link(self):
         self.project()
         (self.root / "docs/design.md").unlink()
@@ -300,6 +317,7 @@ class Project(unittest.TestCase):
         self.assertTrue(any("ADR-001" in e and "ARCH-001" in e for e in report["errors"]))
         self.assertIn("REQ-001 缺少设计关联", report["warnings"])
 
+    # REQ-007
     def test_next_id_is_read_only_and_can_be_reassigned(self):
         self.project()
         self.put("docs/extra.md", "REQ-999 其他要求\n")
@@ -327,6 +345,7 @@ class Project(unittest.TestCase):
         self.assertEqual(hit["locations"]["REQ-1000"], "docs/first.md:1")
         self.assertEqual(original.read_text(encoding="utf-8"), "REQ-1000 既有条款")
 
+    # REQ-042
     def test_identifiers_follow_existing_definitions(self):
         self.project()
         extra = self.put("docs/extra.md", "REQ-999999999 录入\n")
@@ -340,6 +359,7 @@ class Project(unittest.TestCase):
                 self.put("docs/extra.md", f"{key} 条款")
                 self.assertIn(key, self.run_cli("next-id", "REQ", code=2))
 
+    # REQ-035、REQ-100
     def test_source_coverage_rechecks_new_files_and_excludes_nested_projects(self):
         self.project()
         self.put("src/cache.py", "raise RuntimeError('must not execute')")
@@ -364,6 +384,7 @@ class Project(unittest.TestCase):
         self.put(".ariadra/config.json", json.dumps({"coverage": {"sources": [rule]}}))
         self.assertIn("覆盖目录缺失", str(self.run_cli(*args, code=1)))
 
+    # REQ-101
     def test_binding_requires_the_same_entry_and_active_requirement(self):
         self.project()
         self.put("docs/requirements.md", OUTLINE + "REQ-001 读取记录\nREQ-002 写入记录\n")
@@ -380,6 +401,7 @@ class Project(unittest.TestCase):
         self.assertIn("ARCH-001", self.run_cli("impact", "--id", "REQ-001")["related"])
         self.assertIn("REQ-001", self.run_cli("impact", "--path", "storage.py")["related"])
 
+    # REQ-102
     def test_settings_use_complete_table_rows_in_the_selected_section(self):
         self.project()
         self.put("src/store.py", "")
@@ -409,6 +431,7 @@ class Project(unittest.TestCase):
         self.put("docs/design.md", (base + table + row).replace("src/store.py、", ""))
         self.assertIn("src/store.py 未在 docs/design.md", str(self.run_cli(*args, "-", stdin=payload, code=1)))
 
+    # REQ-065、REQ-102
     def test_rejects_invalid_coverage_and_missing_or_invalid_facts(self):
         self.project()
         args = ("check", "--consistency", "--facts")
@@ -431,6 +454,7 @@ class Project(unittest.TestCase):
             with self.subTest(payload=payload):
                 self.run_cli(*args, "-", stdin=payload, code=2)
 
+    # REQ-065
     def test_invalid_config(self):
         self.project()
         for value in ('[', 'null', '[]', '{"other":[]}', '{"documents":"docs"}',
@@ -440,6 +464,7 @@ class Project(unittest.TestCase):
                 self.assertIn("config.json", self.run_cli("check", code=2))
                 self.assertEqual(self.config.read_text(encoding="utf-8"), value)
 
+    # REQ-038
     def test_fences(self):
         self.project()
         doc = self.root / "docs/documentation.md"
@@ -448,6 +473,7 @@ class Project(unittest.TestCase):
         doc.write_text("~~~text\nREQ-002 示例\n~~~\n", encoding="utf-8")
         self.assertEqual(self.run_cli("next-id", "REQ")["id"], "REQ-002")
 
+    # REQ-036
     def test_paths_must_be_local(self):
         self.project()
         for bad in ("../other", "/tmp", "C:/file", "docs/../secret", "."):
@@ -456,6 +482,7 @@ class Project(unittest.TestCase):
                     self.put(".ariadra/config.json", json.dumps({key: [bad]}))
                     self.run_cli("check", code=2)
 
+    # REQ-004、REQ-055
     def test_explicit_impact(self):
         self.project()
         result = self.run_cli("impact", "--path", "storage.py", "--path", "AGENTS.md",
@@ -469,6 +496,7 @@ class Project(unittest.TestCase):
         self.run_cli("impact", "--id", "ADR-002", code=2)
         self.assertFalse(self.config.parent.exists())
 
+    # REQ-067、REQ-068
     def test_impact_stops_at_shared_design_and_decision(self):
         self.project()
         self.put("docs/requirements.md", "REQ-001 读取\nREQ-002 写入\nREQ-003 发送")
@@ -491,6 +519,7 @@ class Project(unittest.TestCase):
         self.assertEqual(combined["direct"], ["REQ-002", "REQ-003"])
         self.assertEqual(combined["related"], ["ADR-001", "ARCH-001", "ARCH-002"])
 
+    # REQ-051、REQ-052、REQ-053
     def test_gaps_are_advisory(self):
         self.assertTrue(self.run_cli("check")["warnings"])
         self.put("docs/requirements.md", OUTLINE + "REQ-001 读取")
@@ -506,6 +535,63 @@ class Project(unittest.TestCase):
         self.assertEqual(broken["errors"], ["ARCH-001 文件缺失 missing.py"])
         self.assertEqual(broken["warnings"], [])
 
+    # REQ-113、REQ-114
+    def test_cases_follow_declarations_and_leave_untested_requirements_valid(self):
+        self.project()
+        self.put("docs/requirements.md", OUTLINE + "REQ-001 读取\nREQ-002 写入\nREQ-003 关闭\n")
+        self.put("docs/design.md", "## ARCH-001 存储\n关联需求 REQ-001、REQ-002、REQ-003\n"
+                 "实现位置 storage.py\n")
+        path = "tests/test_io.py"
+        self.put(path, "raise RuntimeError('不得执行')\n"
+                 "# REQ-001\n@parameterized([1, 2])\ndef test_read(): pass\n"
+                 "# REQ-002\nasync def test_write(): pass\n"
+                 "# 工程检查 模块加载\ndef test_import(): pass\n")
+        before = self.snapshot()
+        report = self.run_cli("check", "--consistency", "--cases", "tests")
+        self.assertEqual(report["warnings"], [])
+        self.assertEqual([case["line"] for case in report["cases"][path]], [4, 6, 8])
+        by_id = self.run_cli("impact", "--id", "REQ-001", "--cases", path)
+        self.assertEqual([c["title"] for c in by_id["cases"][path]], ["test_read"])
+        self.assertNotIn("REQ-002", by_id["related"])
+        self.assertEqual(by_id["files"]["ARCH-001"]["source"], ["storage.py"])
+        by_path = self.run_cli("impact", "--path", path, "--cases", "tests")
+        self.assertEqual(by_path["direct"], ["REQ-001", "REQ-002"])
+        self.assertEqual(by_path["unmapped"], [])
+        self.assertEqual(self.run_cli("impact", "--id", "REQ-003", "--cases", path)["cases"], {})
+        self.assertEqual(self.snapshot(), before)
+
+    # REQ-113
+    def test_case_diagnostics_are_per_declaration(self):
+        self.project()
+        path = "tests/test_io.py"
+        self.put(path, "# REQ-001\ndef test_ok(): pass\ndef test_missing(): pass\n"
+                 "# REQ-999\ndef test_unknown(): pass\n# 工程检查\ndef test_empty(): pass\n")
+        self.assertNotIn("cases", self.run_cli("check"))
+        errors = self.run_cli("check", "--cases", path, code=1)["errors"]
+        self.assertEqual(len(errors), 3)
+        for line, name in [(3, "missing"), (5, "unknown"), (7, "empty")]:
+            self.assertTrue(any(f"{path}#L{line}" in e and f"test_{name}" in e for e in errors))
+        self.assertIn("REQ-999", str(errors))
+        self.put(path, "# REQ-001\ndef test_ok(): pass\n")
+        self.assertFalse(self.run_cli("check", "--cases", path)["errors"])
+
+    # REQ-113、REQ-115、REQ-036
+    def test_adapter_cases(self):
+        self.project()
+        path = "suite.ts"
+        self.put(path, '// REQ-001\nit("read", run);\n')
+        case = dict(title="read", line=2, tag="// REQ-001")
+        data = json.dumps({path: [case]})
+        result = self.run_cli("check", "--cases", "-", stdin=data)
+        self.assertEqual(result["cases"][path][0]["requirements"], ["REQ-001"])
+        self.put("cases.json", data)
+        self.assertEqual(self.run_cli("check", "--cases", "cases.json"), result)
+        for bad in [{}, {"../escape.ts": [case]}, {path: [case, case]},
+                    {path: [{**case, "line": 3}]}, {path: [{**case, "tag": 3}]}]:
+            self.run_cli("check", "--cases", "-", stdin=json.dumps(bad), code=2)
+        self.run_cli("check", "--cases", "-", "--facts", "-", "--consistency", code=2)
+
+    # REQ-056、REQ-057
     @unittest.skipUnless(shutil.which("git"), "缺少 Git")
     def test_git_diff_in_subdirectory(self):
         self.project()

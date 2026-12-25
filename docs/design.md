@@ -53,6 +53,7 @@ flowchart LR
     O[outline]
     V[consistency]
     K[coverage_rules]
+    T[case_links]
     G[diagrams]
   end
   subgraph Parse[资料解析层]
@@ -62,6 +63,8 @@ flowchart LR
   CLI --> O
   CLI --> C
   CLI --> V
+  CLI --> T
+  T --> C
   R --> C
   O --> D
   V --> C
@@ -96,8 +99,8 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | 任务编排层 | ARCH-001 任务分派与权限模块 | 判断请求目标和写入范围，选择流程 | 交给用户授权范围内的操作执行，未授权的写入停在分析阶段 | [任务范围](requirements.md#1111-任务范围)、[Agent 请求](requirements.md#agent-请求)、REQ-020 |
 | 任务编排层 | ARCH-010 建立资料模块 | 按交付范围建立资料，补充已有项目缺口 | 依据已确认的交付对象组织资料，缺少依据的行为单列 | [编写资料](requirements.md#11121-编写资料)、[接入已有项目](requirements.md#11122-接入已有项目) |
-| 任务编排层 | ARCH-007 维护项目模块 | 从授权变更定位受影响的原件，实施并复测 | 按变更范围核查相关入口和断言，保留未改变的判据 | [维护项目](requirements.md#1113-维护项目change) |
-| 任务编排层 | ARCH-011 只读评审模块 | 对照资料与实现，列出影响、证据和未知部分 | 向开发者报告差异和未核实范围，保持原件不变 | [只读评审](requirements.md#1114-只读评审review) |
+| 任务编排层 | ARCH-007 维护项目模块 | 从授权变更定位受影响的原件，实施并复测 | 按变更范围核查相关入口和断言，保留未改变的判据 | [维护项目](requirements.md#1113-维护项目change)、REQ-112 |
+| 任务编排层 | ARCH-011 只读评审模块 | 对照资料与实现，列出影响、证据和未知部分 | 向开发者报告差异和未核实范围，保持原件不变 | [只读评审](requirements.md#1114-只读评审review)、REQ-112 |
 | 任务编排层 | ARCH-012 设计编写和评审模块 | 评估维护成本，按层设计模块、项目结构、流程和迁移步骤 | 从系统约束推导模块分工，沿关键场景核查数据和控制流 | [设计编写](requirements.md#11123-设计编写)、REQ-017、REQ-083、REQ-084 |
 | 命令入口层 | ARCH-013 命令分派与输出模块 | 校验参数，建立目录，调用检查或查询，输出结果和退出码 | 将参数交给影响查询模块或检查与诊断模块，按结果返回退出状态 | [本地命令行](requirements.md#本地命令行)、[命令结果](requirements.md#1126-命令结果) |
 | 检查与查询层 | ARCH-004 检查与诊断模块 | 核对层级及关联，汇总问题 | 依据资料目录判断缺项，行为语义由评审处理 | [检查资料](requirements.md#1124-检查资料) |
@@ -136,6 +139,7 @@ Ariadra/                               仓库根目录
 │        ├─ outline.py                 检查配置项、条款和表格层级
 │        ├─ consistency.py             核对交付覆盖、实现入口和本地链接
 │        ├─ coverage_rules.py          核对目录覆盖、关键关联与项目配置事实
+│        ├─ case_links.py              提取测试声明，核对用例标注和需求编号
 │        └─ diagrams.py                比较标记图的模块标识、名称与归属
 ├─ docs/                               [06] 描述 Ariadra 的交付内容与设计
 │  ├─ requirements.md                  定义 Agent 与工具的外部行为
@@ -378,7 +382,7 @@ flowchart TD
 
 #### ARCH-007 维护项目模块
 
-实现位置　[维护流程](../skills/ariadra/workflows/change.md)、[验证指南](../skills/ariadra/references/verification.md)、[项目专用检查指南](../skills/ariadra/references/project-checks.md)和[独立接入测试](../tests/test_project.py)
+实现位置　[维护流程](../skills/ariadra/workflows/change.md)、[验证指南](../skills/ariadra/references/verification.md)、[项目专用检查指南](../skills/ariadra/references/project-checks.md)
 
 维护和评审共用[按变更类型核对](../skills/ariadra/references/verification.md#按变更类型核对)的判据。每次变更都核对新增、移动、改名和删除的入口并维护检查。首批实现加入后，从基础检查升级到适用的一致性检查。新增存储入口时从实际读写点反查配置、异常恢复和使用说明。新增检查用缺失一项的反例核对诊断，保留已有行为判据。
 
@@ -484,7 +488,7 @@ flowchart TB
 
 #### ARCH-013 命令分派与输出模块
 
-实现位置　[命令用法](../skills/ariadra/references/tools.md)、[仓库试用说明](../README.md)、[命令行测试](../tests/test_cli.py)
+实现位置　[命令用法](../skills/ariadra/references/tools.md)、[仓库试用说明](../README.md)
 
 [命令入口](../skills/ariadra/scripts/ariadra.py)先由 `argparse` 解析 `--root` 和子命令。帮助请求打印用法后以 0 退出，缺少必填参数或参数不被识别时以 2 退出。进入 `run` 后先解析已存在的根目录，构造一次 `Catalog`，再执行所选分支。
 
@@ -586,6 +590,7 @@ flowchart TB
 | `check --item` | 每次传一个名称，可重复传参，拒绝空白、首尾空格和重名。 | 省略时跳过命令行清单比对。与项目 `items` 同时提供时分别比较，互不覆盖。 |
 | `check --consistency`、`--module-graphs`、`--links` | 额外路径为项目内 Markdown 文件，只有启用一致性检查时可用 | 额外文件只检查链接，不参加编号登记。默认检查已扫描资料和 Markdown 工作约束。`--module-graphs` 要求三类模块图全部存在。 |
 | `check --consistency --facts` | 启用 `coverage.settings` 时必填，其他情况不接受。取项目内文件路径或 `-` | 读取 UTF-8 JSON。项目适配器负责提取，检查进程只接收名称、相对路径和行号。 |
+| `check --cases`、`impact --cases` | 可重复指定 Python 文件或测试目录、项目内 JSON 清单或 `-`。标准输入只读取一次 | 默认不读取测试。启用时按路径返回 `cases`，每项包含声明行号、标题、标注及编号列表。 |
 | `impact --id`、`--path` | 可重复、可混用，编号须存在，路径须在项目内。路径允许指向已删除文件。 | 分别形成编号和路径起点集合。有任一起点时跳过 Git。 |
 | `impact --base` | 只能在没有显式起点时提供，值须能解析为 Git 提交。空白值、与显式起点混用或指定提交不可解析时终止。 | 省略时使用 `HEAD`，无默认提交时使用暂存文件清单。 |
 
@@ -654,7 +659,13 @@ flowchart TD
 
 #### ARCH-004 检查与诊断模块
 
-实现位置　[覆盖检查](../skills/ariadra/scripts/coverage_rules.py)、[检查反例](../tests/test_cli.py)
+实现位置　[覆盖检查](../skills/ariadra/scripts/coverage_rules.py)
+
+##### 用例追溯
+
+[用例读取与编号检查](../skills/ariadra/scripts/case_links.py)使用项目内路径和现有扫描边界。目录按测试文件名选择 Python 原件。语法树读取 `test_` 开头的函数和异步函数，标注位于最外层装饰器或函数上一行，位置指向函数定义。其他语言通过[用例清单](../skills/ariadra/references/tools.md#用例检查与查询)接入。命令不执行测试。
+
+`index_cases` 从每个声明核对需求集合，生成按编号定位的用例位置。工程检查只保留对象说明。漏标、空测试文件或无效编号记入诊断，已确认需求缺少测试不产生诊断。清单重复、越界或格式错误时终止读取。设计和实现仍由项目资料独立确定，测试标注不参与 `with_design`。
 
 ##### 结构检查数据流图
 
@@ -751,6 +762,8 @@ flowchart LR
 
 查询只使用当前原件。被删除的关联需查阅 Git 历史，未记入资料的调用关系须从源码确认。
 
+提供测试范围时，命中的测试文件把各自用例的有效需求加入查询起点。`cases` 保留命中文件的全部声明，其他文件只返回匹配的声明。按需求查询不会通过同一文件的另一个用例扩大起点。用例标注错误进入 `missing_inputs`。
+
 ### 2.4 修改入口
 
 | 修改对象 | 先查阅 | 验证方式 |
@@ -760,6 +773,7 @@ flowchart LR
 | 编号、链接和扫描范围 | [catalog.py](../skills/ariadra/scripts/catalog.py) 和 [discovery.py](../skills/ariadra/scripts/discovery.py) | [文档提取与反查](../tests/test_discovery.py) |
 | 需求层级 | [outline.py](../skills/ariadra/scripts/outline.py) | [结构检查用例](../tests/test_cli.py) |
 | 必查路径、关键关联与配置表 | [覆盖规则](../skills/ariadra/scripts/coverage_rules.py)和[配置校验](../skills/ariadra/scripts/catalog.py) | [临时项目中的正例、漏项和无效输入](../tests/test_cli.py) |
+| 用例声明和需求标注 | [用例检查](../skills/ariadra/scripts/case_links.py)和[验证指南](../skills/ariadra/references/verification.md#用例追溯) | [漏标、同文件查询、无测试需求和清单反例](../tests/test_cli.py) |
 | 诊断、路径查询或 Git 差异 | [relations.py](../skills/ariadra/scripts/relations.py) 和 [ariadra.py](../skills/ariadra/scripts/ariadra.py) | [命令行用例](../tests/test_cli.py) |
 | 项目目录或分发路径 | [.ariadra/config.json](../.ariadra/config.json) 和 Skill 内相对链接 | [资料与链接检查](../tests/check_docs.py) |
 

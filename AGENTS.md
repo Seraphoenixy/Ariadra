@@ -17,6 +17,7 @@
 | Markdown、文件关联和扫描范围 | `python -m unittest discover -s tests -p test_discovery.py -v` |
 | Skill 操作、独立发行、指南和示例接入 | `python -m unittest discover -s tests -p test_project.py -v` |
 | 框架资料与本地链接 | `python -m unittest discover -s tests -p check_docs.py -v` |
+| 已有用例的需求标注 | `python -B skills/ariadra/scripts/ariadra.py --root . check --cases tests --cases tests/check_docs.py` |
 | 存储示例行为 | `python -m unittest discover -s examples/storage/tests -t examples/storage -v` |
 
 普通修改只运行涉及的测试文件和对应检查。跨模块修改增加相关集成路径。仅架构级修改执行全量回归，用 `python -m unittest discover -s tests -v` 运行前三组，再运行资料和示例检查。

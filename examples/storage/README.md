@@ -24,6 +24,8 @@
 python skills/ariadra/scripts/ariadra.py --root examples/storage check
 python skills/ariadra/scripts/ariadra.py --root examples/storage impact --id REQ-001
 python skills/ariadra/scripts/ariadra.py --root examples/storage impact --path storage.py
+python skills/ariadra/scripts/ariadra.py --root examples/storage check --cases tests
+python skills/ariadra/scripts/ariadra.py --root examples/storage impact --cases tests --id REQ-004
 ```
 
 检查应找到 5 条需求，每条都能定位到设计。查询范围取决于起点。
