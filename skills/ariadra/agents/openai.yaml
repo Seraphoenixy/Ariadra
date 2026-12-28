@@ -1,4 +1,4 @@
 interface:
   display_name: "Ariadra"
-  short_description: "初始化资料和一致性检查，随变更维护，评审检查覆盖情况"
+  short_description: "编写或重写软件需求与设计，维护项目约束和一致性检查，评审覆盖范围"
   default_prompt: "使用 $ariadra review 只读核对当前变更的需求、设计、实现和测试，列出检查覆盖、缺口与未核实事项。"

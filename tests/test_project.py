@@ -64,6 +64,35 @@ class ProjectIntegration(unittest.TestCase):
             self.assertEqual(list(project.iterdir()), [])
             self.assertFalse((installed / ".ariadra").exists())
 
+    # REQ-009、REQ-116
+    def test_natural_document_requests(self):
+        entry = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        description = re.search(r"^description: (.+)$", entry, re.M).group(1)
+        for phrase in ("重写需求", "编写设计", "整理项目文档", "无需点名"):
+            self.assertIn(phrase, description)
+        routes = dict(re.findall(r"^\| (.+?) \| `(init|change|review|skip)` \|", entry, re.M))
+        for request, expected in [
+            ("为本项目重写需求和设计文档", "init"),
+            ("编写设计说明，只有文档可以改", "init"),
+            ("按已确认变更同步设计", "change"),
+            ("比较已有需求与设计的差异", "review"),
+            ("整理项目文档的标点", "skip"),
+        ]:
+            with self.subTest(request=request):
+                self.assertEqual(routes.get(request), expected)
+
+    # REQ-117、REQ-118
+    def test_delivery_and_local_contract(self):
+        for op in OPERATIONS:
+            refs = set(links(SKILL / "workflows" / (op + ".md")))
+            self.assertIn(SKILL / "references/agent-instructions.md", refs)
+        policy = (SKILL / "references/agent-instructions.md").read_text(encoding="utf-8")
+        for term in ("交付核对", "分册", "数据流图", "控制流图", "反例",
+                     "未接入", "不得报告完整交付", "只读"):
+            self.assertIn(term, policy)
+        for req in ("REQ-116", "REQ-117", "REQ-118"):
+            self.assertIn("ARCH-001", run(SKILL, ROOT, "impact", "--id", req)["related"])
+
     # REQ-111
     def test_practice_feedback_requires_user_confirmation(self):
         entry = (SKILL / "SKILL.md").read_text(encoding="utf-8")
